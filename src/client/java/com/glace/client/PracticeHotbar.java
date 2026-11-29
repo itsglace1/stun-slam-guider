@@ -111,5 +111,12 @@ public class PracticeHotbar {
         return true;
     }
 
+    public boolean isHoldingAxe() {
+        return slots[selected] == AXE;
+    }
+
+    public boolean isHoldingMace() {
+        return slots[selected] == MACE;
+    }
 
 }

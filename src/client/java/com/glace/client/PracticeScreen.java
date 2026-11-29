@@ -7,6 +7,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 
 public class PracticeScreen extends Screen {
     private static final Identifier GUI_TEXTURE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/practicemenu.png");
@@ -67,6 +68,7 @@ public class PracticeScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        System.out.println(event.key() + " " + Util.getMillis());
         for(int i = 0; i < 9; i++) {
             if(this.minecraft.options.keyHotbarSlots[i].matches(event)) {
                 hotbar.select(i);
@@ -85,23 +87,28 @@ public class PracticeScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        System.out.println("click" + Util.getMillis());
         if (event.button() == 0 && !timeline.isLocked() && hotbar.click(event.x(), event.y(), guiLeft(), guiTop())) {
             return true;
         }
         if (event.button() == 0 && !timeline.isLocked() && PracticeButtons.contains(event.x(), event.y(), guiLeft(), guiTop(), PracticeButtons.EASY_X, PracticeButtons.EASY_Y, PracticeButtons.DIFFICULTY_W, PracticeButtons.DIFFICULTY_H)) {
             PracticeTimeline.difficulty = 1;
+            timeline.rollDots();
             return true;
         }
         if (event.button() == 0 && !timeline.isLocked() && PracticeButtons.contains(event.x(), event.y(), guiLeft(), guiTop(), PracticeButtons.MEDIUM_X, PracticeButtons.MEDIUM_Y, PracticeButtons.DIFFICULTY_W, PracticeButtons.DIFFICULTY_H)) {
             PracticeTimeline.difficulty = 2;
+            timeline.rollDots();
             return true;
         }
         if (event.button() == 0 && !timeline.isLocked() && PracticeButtons.contains(event.x(), event.y(), guiLeft(), guiTop(), PracticeButtons.HARD_X, PracticeButtons.HARD_Y, PracticeButtons.DIFFICULTY_W, PracticeButtons.DIFFICULTY_H)) {
             PracticeTimeline.difficulty = 3;
+            timeline.rollDots();
             return true;
         }
         if (event.button() == 0 && !timeline.isLocked() && PracticeButtons.contains(event.x(), event.y(), guiLeft(), guiTop(), PracticeButtons.INSANE_X, PracticeButtons.INSANE_Y, PracticeButtons.DIFFICULTY_W, PracticeButtons.DIFFICULTY_H)) {
             PracticeTimeline.difficulty = 4;
+            timeline.rollDots();
             return true;
         }
         if (event.button() == 0 && !timeline.isLocked() && PracticeButtons.contains(event.x(), event.y(), guiLeft(), guiTop(), PracticeButtons.GUIDE_X, PracticeButtons.GUIDE_Y, PracticeButtons.GUIDE_W, PracticeButtons.GUIDE_H)) {
@@ -110,6 +117,7 @@ public class PracticeScreen extends Screen {
         }
         if (event.button() == 0 && (PracticeTimeline.loopMode || !PracticeTimeline.startClicked) && PracticeButtons.contains(event.x(), event.y(), guiLeft(), guiTop(), PracticeButtons.LOOP_X, PracticeButtons.LOOP_Y, PracticeButtons.LOOP_W, PracticeButtons.LOOP_H)) {
                 PracticeTimeline.loopMode = !PracticeTimeline.loopMode;
+            practiceRange.resetBlink();
             return true;
         }
 
@@ -120,6 +128,11 @@ public class PracticeScreen extends Screen {
         }
 
         if (event.button() == 0 && !timeline.isLocked() && practiceRange.click(event.x(), event.y(), guiLeft(), guiTop())) {
+            return true;
+        }
+
+        if (event.button() == 0 && PracticeTimeline.startClicked) {
+            timeline.swing();
             return true;
         }
 
@@ -139,7 +152,7 @@ public class PracticeScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
-        timeline.tick();
+        timeline.tick(practiceRange, hotbar.isHoldingAxe(), hotbar.isHoldingMace());
     }
 
     @Override

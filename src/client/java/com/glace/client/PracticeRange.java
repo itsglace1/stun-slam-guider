@@ -3,8 +3,10 @@ package com.glace.client;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 
 import static java.lang.Math.round;
+import static java.lang.Math.sin;
 
 public class PracticeRange {
     static float rangeState = 0.5f;
@@ -13,6 +15,7 @@ public class PracticeRange {
     private static final Identifier SLIDER_BOX_FULL = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/buttons/slider_box_full.png");
     private static final Identifier SLIDER_BOX_EMPTY = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/buttons/slider_box_empty.png");
     boolean dragging = false;
+    long idleSince = Util.getMillis();
 
     public PracticeRange() {
 
@@ -57,21 +60,30 @@ public class PracticeRange {
         dragging = false;
     }
 
-    public void highlight(GuiGraphicsExtractor graphics, int guiLeft, int guiTop, int offset) {
+    public void highlight(GuiGraphicsExtractor graphics, int guiLeft, int guiTop, int offset, boolean idle) {
+        int alpha = 32;
+        if(idle) {
+            double phase = (Util.getMillis() - idleSince) % 2800;
+            if(phase > 2000) {
+                alpha = (int)(32 - 32 * sin(((phase - 2000) / 800f) * Math.PI));
+            }
+        }
         int highlightCap = guiLeft + 12 + offset + Math.round(138f * rangeInTicks() / PracticeTimeline.TOTAL_TICKS);
         if(highlightCap > guiLeft + 150) {
             highlightCap = guiLeft + 150;
         }
-        int backwards = Math.round(138f * backwardsTick() / PracticeTimeline.TOTAL_TICKS);
-        int backwardsCap = (guiLeft + 11 + offset) - backwards;
-        if (backwardsCap < guiLeft + 11) {
-            backwardsCap = guiLeft + 11;
-        }
-        graphics.fill(guiLeft + 12 + offset, guiTop + 190, highlightCap, guiTop + 193, 0x20FFFFFF);
-        graphics.fill( backwardsCap, guiTop + 190, guiLeft + 11 + offset, guiTop + 193, 0x20FFFFFF);
+        graphics.fill(guiLeft + 12 + offset, guiTop + 190, highlightCap, guiTop + 193, fader(alpha));
     }
 
     public int backwardsTick() {
         return Math.round(rangeInTicks() / 2f);
+    }
+
+    public static int fader(int alpha) {
+        return alpha << 24 | 0xFFFFFF;
+    }
+
+    public void resetBlink() {
+        idleSince = Util.getMillis();
     }
 }
