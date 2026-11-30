@@ -44,6 +44,7 @@ public class PracticeScreen extends Screen {
         practiceRange.render(graphics, guiLeft(), guiTop(), mouseX, mouseY);
 
         hotbar.render(graphics, guiLeft(), guiTop(), mouseX, mouseY);
+        PracticeMessage.draw(graphics, this.font, guiLeft(), guiTop());
     }
 
     private void drawTexture(GuiGraphicsExtractor graphics, Identifier texture, int xOffset, int yOffset, int width, int height) {

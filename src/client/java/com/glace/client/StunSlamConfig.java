@@ -40,6 +40,13 @@ public class StunSlamConfig {
     @SerialEntry
     public boolean playScrollSound = true;
 
+    @SerialEntry
+    public int weaponVolume = 15;
+    @SerialEntry
+    public int judgeVolume = 30;
+    @SerialEntry
+    public int taskVolume = 20;
+
     public static Screen create(Screen parent) {
 
         Option<Integer> maceVariable = (Option.<Integer>createBuilder()
@@ -85,7 +92,7 @@ public class StunSlamConfig {
                                         .build())
                                 .option(Option.<Integer>createBuilder()
                                         .name(Component.literal("Sound Effect Volume"))
-                                        .description(OptionDescription.of(Component.literal("Changes how loud the sound effects of stun slams are.")))
+                                        .description(OptionDescription.of(Component.literal("Changes how loud the in game sound effects of stun slams are.")))
                                         .binding(50, () -> HANDLER.instance().soundVolume, newVal -> HANDLER.instance().soundVolume = newVal)
                                         .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 100).step(1).formatValue(value -> Component.literal(value + "%")))
                                         .build())
@@ -105,6 +112,24 @@ public class StunSlamConfig {
                                         .description(OptionDescription.of(Component.literal("Plays a sound every time you scroll")))
                                         .binding(true, () -> HANDLER.instance().playScrollSound, newVal -> HANDLER.instance().playScrollSound = newVal)
                                         .controller(TickBoxControllerBuilder::create)
+                                        .build())
+                                .option(Option.<Integer>createBuilder()
+                                        .name(Component.literal("Weapon Volume"))
+                                        .description(OptionDescription.of(Component.literal("Changes how loud the weapons in the Practice Menu are.")))
+                                        .binding(15, () -> HANDLER.instance().weaponVolume, newVal -> HANDLER.instance().weaponVolume = newVal)
+                                        .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 100).step(1).formatValue(value -> Component.literal(value + "%")))
+                                        .build())
+                                .option(Option.<Integer>createBuilder()
+                                        .name(Component.literal("Judge Volume"))
+                                        .description(OptionDescription.of(Component.literal("Changes how loud the result in the Practice Menu is.")))
+                                        .binding(30, () -> HANDLER.instance().judgeVolume, newVal -> HANDLER.instance().judgeVolume = newVal)
+                                        .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 100).step(1).formatValue(value -> Component.literal(value + "%")))
+                                        .build())
+                                .option(Option.<Integer>createBuilder()
+                                        .name(Component.literal("Task Volume"))
+                                        .description(OptionDescription.of(Component.literal("Changes how loud the sound effects of completed actions are in the Practice Menu.")))
+                                        .binding(20, () -> HANDLER.instance().taskVolume, newVal -> HANDLER.instance().taskVolume = newVal)
+                                        .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 100).step(1).formatValue(value -> Component.literal(value + "%")))
                                         .build())
                                 .build())
                         .build())

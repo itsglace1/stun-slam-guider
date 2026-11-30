@@ -1,8 +1,12 @@
 package com.glace.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Util;
 
 public class PracticeTimeline {
@@ -22,6 +26,7 @@ public class PracticeTimeline {
     long maceHitMillis = 0;
     float[] pendingClick = new float[4];
     int counter = 0;
+    String failReason = null;
 
 
     public static final Identifier TIMEHAND = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/timeline/playhead.png");
@@ -47,6 +52,17 @@ public class PracticeTimeline {
 
             if(stage == 0 && (time - range.backwardsTick() > axeEnd() || time > maceEnd()) || (stage == 1 && time > maceEnd())) {
                 System.out.println("Failed");
+                if(failReason != null) {
+                    PracticeMessage.show(failReason, 0xFF5555);
+                    soundEffects(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6f, 2.5f, StunSlamConfig.HANDLER.instance().judgeVolume);
+                } else if(stage == 1) {
+                    PracticeMessage.show("Didn't switch to Mace!", 0xFF5555);
+                    soundEffects(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6f, 2.5f, StunSlamConfig.HANDLER.instance().judgeVolume);
+                } else {
+                    PracticeMessage.show("Missed the axe!", 0xFF5555);
+                    soundEffects(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6f, 2.5f, StunSlamConfig.HANDLER.instance().judgeVolume);
+                }
+                failReason = null;
                 startClicked = false;
                 rollDots();
                 range.resetBlink();
@@ -54,6 +70,10 @@ public class PracticeTimeline {
 
             if (time >= TOTAL_TICKS) {
                 startClicked = false;
+                if(stage == 2) {
+                    soundEffects(SoundEvents.PLAYER_LEVELUP, 1.0f, 1.5f, StunSlamConfig.HANDLER.instance().judgeVolume);
+                }
+
                 rollDots();
                 range.resetBlink();
             }
@@ -82,9 +102,11 @@ public class PracticeTimeline {
         int maceColor = -1;
         if(axeDone) {
             axeColor = PracticeRange.fader(128);
+            drawEcho(graphics, dotX(guiLeft, axeTick), guiTop + 188, axeHitMillis);
         }
         if(maceDone) {
             maceColor = PracticeRange.fader(128);
+            drawEcho(graphics, dotX(guiLeft, axeTick + dotGap()), guiTop + 188, maceHitMillis);
         }
 
         if (difficulty == 4) {
@@ -117,6 +139,7 @@ public class PracticeTimeline {
     }
 
     public void start() {
+        failReason = null;
         time = 0;
         counter = 0;
         stage = 0;
@@ -156,6 +179,19 @@ public class PracticeTimeline {
             time = (Util.getMillis() - minecraftTicksSuck) / 50f;
             if (time > TOTAL_TICKS) {
                 time = TOTAL_TICKS;
+            }
+            if(guideMode) {
+                if(stage ==0) {
+                    if(time > axeTick) {
+                        time = axeTick;
+                        minecraftTicksSuck = Util.getMillis() - axeTick * 50L;
+                    }
+                } else if(stage == 1) {
+                    if(time > axeTick + dotGap()) {
+                        time = axeTick + dotGap();
+                        minecraftTicksSuck = Util.getMillis() - (axeTick + dotGap()) * 50L;
+                        }
+                }
             }
         } else {
             time = 0;
@@ -212,18 +248,56 @@ public class PracticeTimeline {
 
     public void judge(float clickTime, boolean holdingAxe, boolean holdingMace, PracticeRange range) {
         System.out.println(clickTime + " " + holdingAxe + holdingMace);
+
+        boolean isAxeRange = clickTime + range.rangeInTicks() >= axeStart() && clickTime - range.backwardsTick() <= axeEnd() && clickTime <= maceEnd();
         if(stage == 0 && holdingAxe) {
-            if(clickTime + range.rangeInTicks() >= axeStart() && clickTime - range.backwardsTick() <= axeEnd() && clickTime <= maceEnd()) {
+            if(clickTime - range.backwardsTick() > axeEnd() || clickTime > maceEnd()) {
+                setFailReason("Clicked too late!");
+                soundEffects(SoundEvents.PLAYER_ATTACK_NODAMAGE, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+            }
+            if(isAxeRange) {
                 stage = 1;
+                soundEffects(SoundEvents.SHIELD_BLOCK.value(), 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+                soundEffects(SoundEvents.SHIELD_BREAK.value(), 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+                soundEffects(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().taskVolume);
                 axeHitMillis = Util.getMillis();
                 System.out.println("axe hit");
+                failReason = null;
             }
+            if(clickTime + range.rangeInTicks() < axeStart()) {
+                setFailReason("Clicked too early!");
+                soundEffects(SoundEvents.PLAYER_ATTACK_NODAMAGE, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+            }
+
         } else if (stage == 1 && holdingMace) {
             if(clickTime + range.rangeInTicks() >= maceStart() && clickTime <= maceEnd()) {
                 stage = 2;
+                soundEffects(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+                soundEffects(SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+                soundEffects(SoundEvents.PLAYER_HURT, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+                soundEffects(SoundEvents.NOTE_BLOCK_PLING.value(), 1.5f, 1.0f, StunSlamConfig.HANDLER.instance().taskVolume);
                 maceHitMillis = Util.getMillis();
-                System.out.println("success");
+                PracticeMessage.show("Successful Stun Slam!", 0x55FF55);
+                failReason = null;
             }
+            if(clickTime + range.rangeInTicks() < maceStart()) {
+                setFailReason("Clicked too early!");
+                soundEffects(SoundEvents.PLAYER_ATTACK_NODAMAGE, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+            }
+            if(clickTime > maceEnd()) {
+                setFailReason("Clicked too late!");
+                soundEffects(SoundEvents.PLAYER_ATTACK_NODAMAGE, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+            }
+        }
+        if(stage == 0 && !holdingAxe) {
+            if(isAxeRange) {
+                soundEffects(SoundEvents.SHIELD_BLOCK.value(), 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+            } else {
+                soundEffects(SoundEvents.PLAYER_ATTACK_NODAMAGE, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+            }
+        }
+        if(stage == 0 && holdingMace) {
+            setFailReason("Switched to Mace too early!");
         }
     }
 
@@ -232,7 +306,23 @@ public class PracticeTimeline {
     }
 
     public void drawEcho(GuiGraphicsExtractor graphics, int dotX, int dotY, long hitMillis) {
+        long age = Util.getMillis() - hitMillis;
+        if(age < 400) {
+            float progress = age / 400f;
+            int grow = Math.round(4 * progress);
+            int alpha = (int)(128 * (1 - progress));
+            graphics.outline(dotX - grow, dotY - grow, 6 + 2 * grow, 7 + 2 * grow, PracticeRange.fader(alpha));
+        }
+    }
 
+    public void setFailReason(String reason) {
+        if(failReason == null) {
+            failReason = reason;
+        }
+    }
+
+    private static void soundEffects(SoundEvent soundEvent, float pitch, float volume, int guiVolume) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(soundEvent, pitch, volume * guiVolume / 50f));
     }
 
 }
