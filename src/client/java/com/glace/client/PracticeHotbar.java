@@ -15,8 +15,8 @@ public class PracticeHotbar {
     private static final int PITCH = 15;
     private static final int SIZE = 13;
     private final Identifier[] slots = new Identifier[9];
-    private static final Identifier MACE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/mace.png");
-    private static final Identifier AXE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/axe.png");
+    public static final Identifier MACE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/mace.png");
+    public static final Identifier AXE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/axe.png");
     private static final Identifier SELECTOR = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/hotbar_selector.png");
     private int selected;
     private static final SoundEvent SCROLL = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("stun-slam-guider", "hotbar_scroll"));
@@ -117,6 +117,10 @@ public class PracticeHotbar {
 
     public boolean isHoldingMace() {
         return slots[selected] == MACE;
+    }
+
+    public Identifier get() {
+        return slots[selected];
     }
 
 }

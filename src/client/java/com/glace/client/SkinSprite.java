@@ -11,24 +11,30 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 public class SkinSprite {
     private static final int W = 28, H = 32;
-    private static final Identifier ID = Identifier.fromNamespaceAndPath("stun-slam-guider", "sprite/self");
     private final int[] out = new int[W * H];
     private final int[] skin;
     private final Map<SpriteParts, Identifier> partIds = new EnumMap<>(SpriteParts.class);
     private static final int GODDAMN_PADDING_THING = 1;
+    public static final Identifier VIRTUE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/figures/ovirtue.png");
+
 
     private SkinSprite(int[] skin) {
         this.skin = skin;
     }
 
-    public static SkinSprite create(Identifier skinTexture) {
+    public static SkinSprite create(Identifier skinTexture, String name) {
         int[] skinArray;
         skinArray = readSkin(skinTexture);
         if (skinArray == null) {
@@ -73,8 +79,7 @@ public class SkinSprite {
             sprite.copyOverlay(12, 25, 17, 27, 4, 52, 8, 63);
             sprite.copyOverlay(12, 27, 17, 28, 4, 63, 8, 64);
 
-            sprite.upload();
-            sprite.uploadParts();
+            sprite.uploadParts(name);
             return sprite;
         }
     }
@@ -99,15 +104,23 @@ public class SkinSprite {
 
     private static int[] readSkin(Identifier id) {
         AbstractTexture skinTexture = Minecraft.getInstance().getTextureManager().getTexture(id);
-
         if (skinTexture instanceof DynamicTexture dyn && dyn.getPixels() != null) {
             return toArray(dyn.getPixels());
         }
-        warn("toast.stun-slam-guider.skin_type");
-        return null;
+        Optional<Resource> optionalResource = Minecraft.getInstance().getResourceManager().getResource(id);
+        if(optionalResource.isEmpty()) {
+            warn("toast.stun-slam-guider.skin_type");
+            return null;
+        }
+        try (InputStream inputStream = optionalResource.get().open(); NativeImage nativeImage = NativeImage.read(inputStream)) {
+            return toArray(nativeImage);
+        } catch (IOException e) {
+            warn("toast.stun-slam-guider.skin_type");
+            return null;
+        }
     }
 
-    private static void warn(String messageKey) {
+    public static void warn(String messageKey) {
         ToastManager toastManager = Minecraft.getInstance().gui.toastManager();
         MutableComponent message = Component.translatable(messageKey);
 
@@ -125,22 +138,6 @@ public class SkinSprite {
             return out[y * W + x];
         }
         return 0;
-    }
-
-    private void upload() {
-        NativeImage imRunningOutOfNamesForVariables = new NativeImage(W, H, true);
-
-        for (int y = 0; y < H; y++) {
-            for (int x = 0; x < W; x++) {
-                imRunningOutOfNamesForVariables.setPixel(x, y, get(x, y));
-            }
-        }
-        DynamicTexture result = new DynamicTexture(() -> "stun-slam-guider sprite", imRunningOutOfNamesForVariables);
-        Minecraft.getInstance().getTextureManager().register(ID, result);
-    }
-
-    public void draw(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, ID, x, y, 0, 0, width, height, W, H, W, H);
     }
 
     private void copyShaded(int destLeft, int destTop, int destRight, int destBottom, int srcLeft, int srcTop, int srcRight, int srcBottom, double brightness, boolean secondLayer) {
@@ -221,7 +218,7 @@ public class SkinSprite {
         return inside(part,x,y);
     }
 
-    private void uploadParts() {
+    private void uploadParts(String name) {
         for(SpriteParts spriteParts: SpriteParts.values()) {
             NativeImage image = new NativeImage(spriteParts.width + 2 * GODDAMN_PADDING_THING, spriteParts.height + 2 * GODDAMN_PADDING_THING, true);
             for(int y = 0; y < spriteParts.height; y++) {
@@ -234,7 +231,7 @@ public class SkinSprite {
                 }
             }
             DynamicTexture texture = new DynamicTexture(() -> "stun-slam-guider part", image);
-            Identifier imSeriouslyRunningOutOfVariableNames = Identifier.fromNamespaceAndPath("stun-slam-guider", "sprite/self/" + spriteParts.name().toLowerCase(Locale.ROOT));
+            Identifier imSeriouslyRunningOutOfVariableNames = Identifier.fromNamespaceAndPath("stun-slam-guider", "sprite/" + name + "/" + spriteParts.name().toLowerCase(Locale.ROOT));
             Minecraft.getInstance().getTextureManager().register(imSeriouslyRunningOutOfVariableNames, texture);
             partIds.put(spriteParts, imSeriouslyRunningOutOfVariableNames);
         }
@@ -244,9 +241,18 @@ public class SkinSprite {
         graphics.blit(RenderPipelines.GUI_TEXTURED, partIds.get(part), x - GODDAMN_PADDING_THING * scale, y - GODDAMN_PADDING_THING * scale, 0,0, (part.width + 2 * GODDAMN_PADDING_THING) * scale, (part.height + 2 * GODDAMN_PADDING_THING) * scale, part.width + 2 * GODDAMN_PADDING_THING, part.height + 2 * GODDAMN_PADDING_THING,part.width + 2 * GODDAMN_PADDING_THING, part.height + 2 * GODDAMN_PADDING_THING);
     }
 
-    public void drawParts(GuiGraphicsExtractor graphics, int x, int y, int scale) {
+    public void drawParts(GuiGraphicsExtractor graphics, int x, int y, int scale, float angle, Identifier tool) {
         for(SpriteParts parts: SpriteParts.values()) {
-            drawPart(graphics, parts, x + parts.x * scale, y + parts.y * scale, scale);
+            if(parts == SpriteParts.RIGHT_ARM) {
+                float pivotX = x + (parts.x + 1.5f) * scale;
+                float pivotY = y + (parts.y + 1.5f) * scale;
+                graphics.pose().pushMatrix();
+                graphics.pose().rotateAbout((float)Math.toRadians(angle), pivotX, pivotY);
+                drawPart(graphics, parts, x + parts.x * scale, y + parts.y * scale, scale);
+                graphics.pose().popMatrix();
+            } else {
+                drawPart(graphics, parts, x + parts.x * scale, y + parts.y * scale, scale);
+            }
         }
     }
 }

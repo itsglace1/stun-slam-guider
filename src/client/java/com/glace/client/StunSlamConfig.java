@@ -47,6 +47,13 @@ public class StunSlamConfig {
     @SerialEntry
     public int taskVolume = 20;
 
+    @SerialEntry
+    public int practiceDifficulty = 1;
+    @SerialEntry
+    public float practiceRange = 0.5f;
+    @SerialEntry
+    public String searchText = "";
+
     public static Screen create(Screen parent) {
 
         Option<Integer> maceVariable = (Option.<Integer>createBuilder()

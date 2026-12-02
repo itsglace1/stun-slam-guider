@@ -15,7 +15,7 @@ public class PracticeTimeline {
     public static int difficulty = 1; //1 = easy, 2 = medium, 3 = hard, 4 = insane
     static final int TOTAL_TICKS = 40;
     public static boolean startClicked = false;
-    long minecraftTicksSuck = 0; //i lowkey forgot what ts does lmao
+    long lastMillis = 0;
     float time = 0;
     int axeTick = 20 + (int) (Math.random() * 11);
     long[] ghostMillis = new long[4];
@@ -51,7 +51,6 @@ public class PracticeTimeline {
             counter = 0;
 
             if(stage == 0 && (time - range.backwardsTick() > axeEnd() || time > maceEnd()) || (stage == 1 && time > maceEnd())) {
-                System.out.println("Failed");
                 if(failReason != null) {
                     PracticeMessage.show(failReason, 0xFF5555);
                     soundEffects(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6f, 2.5f, StunSlamConfig.HANDLER.instance().judgeVolume);
@@ -84,6 +83,7 @@ public class PracticeTimeline {
         playheadPos();
         float progress = time / TOTAL_TICKS;
         int offset = Math.round(progress * 138);
+        float floatPos = progress * 138;
         practiceRange.highlight(graphics, guiLeft, guiTop, offset, !isLocked());
         float backEdge = time - practiceRange.backwardsTick();
         if (backEdge < axeTick) {
@@ -135,7 +135,10 @@ public class PracticeTimeline {
             graphics.fill(position, guiTop + 185, position + 1, guiTop + 198, color);
             }
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TIMEHAND, guiLeft + 11 + offset, guiTop + 185, 0, 0, 1, 13, 1, 13);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(floatPos, 0);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TIMEHAND, guiLeft + 11, guiTop + 185, 0, 0, 1, 13, 1, 13);
+        graphics.pose().popMatrix();
     }
 
     public void start() {
@@ -148,7 +151,7 @@ public class PracticeTimeline {
         for(int i = 0; i < 4; i++) {
             ghostMillis[i] = 0;
         }
-        minecraftTicksSuck = Util.getMillis();
+        lastMillis = Util.getMillis();
         startClicked = true;
     }
 
@@ -176,22 +179,23 @@ public class PracticeTimeline {
 
     public void playheadPos() {
         if (startClicked) {
-            time = (Util.getMillis() - minecraftTicksSuck) / 50f;
-            if (time > TOTAL_TICKS) {
-                time = TOTAL_TICKS;
-            }
+            long now = Util.getMillis();
+            float speed = 1;
             if(guideMode) {
-                if(stage ==0) {
-                    if(time > axeTick) {
-                        time = axeTick;
-                        minecraftTicksSuck = Util.getMillis() - axeTick * 50L;
+                if(stage == 0) {
+                    if(time < axeTick && time > axeTick - 4* dotHalf()) {
+                        speed = 0.25f;
                     }
-                } else if(stage == 1) {
-                    if(time > axeTick + dotGap()) {
-                        time = axeTick + dotGap();
-                        minecraftTicksSuck = Util.getMillis() - (axeTick + dotGap()) * 50L;
-                        }
+                } else if(stage ==1) {
+                    if(time < maceTick() && time > maceTick() - 4* dotHalf()) {
+                        speed = 0.25f;
+                    }
                 }
+                }
+                time += (now - lastMillis) / 50f * speed;
+                lastMillis = now;
+                if(time > TOTAL_TICKS) {
+                time = TOTAL_TICKS;
             }
         } else {
             time = 0;
@@ -247,7 +251,6 @@ public class PracticeTimeline {
     }
 
     public void judge(float clickTime, boolean holdingAxe, boolean holdingMace, PracticeRange range) {
-        System.out.println(clickTime + " " + holdingAxe + holdingMace);
 
         boolean isAxeRange = clickTime + range.rangeInTicks() >= axeStart() && clickTime - range.backwardsTick() <= axeEnd() && clickTime <= maceEnd();
         if(stage == 0 && holdingAxe) {
@@ -261,7 +264,6 @@ public class PracticeTimeline {
                 soundEffects(SoundEvents.SHIELD_BREAK.value(), 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
                 soundEffects(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().taskVolume);
                 axeHitMillis = Util.getMillis();
-                System.out.println("axe hit");
                 failReason = null;
             }
             if(clickTime + range.rangeInTicks() < axeStart()) {
