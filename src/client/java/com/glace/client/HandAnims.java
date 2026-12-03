@@ -7,8 +7,11 @@ public class HandAnims {
     float angle = 0;
     long lastMillis = 0;
     float speed = 0.6f;
+    float hitSpeed = 1.2f;
     float hold = 50f;
     float holdLeft = 0;
+    int phase = 0; //phase smp reference seal pls release new ver (NOBODY is getting ts ball reference)
+    int direction = 0;
 
     private static final Identifier MACE_FIGURE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/figures/mace.png");
     private static final Identifier AXE_FIGURE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/figures/axe.png");
@@ -22,10 +25,35 @@ public class HandAnims {
 
     public void update(Identifier wanted) {
         long timeSince = Util.getMillis() - lastMillis;
-        if(timeSince > 50) {
+        if (timeSince > 50) {
             timeSince = 50;
         }
-        if(shown != wanted) {
+        if(phase != 0 && shown != wanted) {
+            phase = 0;
+        }
+        if (phase != 0) {
+            angle += direction * hitSpeed * timeSince;
+            if(direction == -1 && angle <= 0) {
+                angle = 0;
+                if(phase == 1) {
+                    phase = 2;
+                    direction = -direction;
+                } else {
+                    phase = 0;
+                }
+            } else if(direction == 1 && angle >= 90) {
+                angle = 90;
+                if(phase == 1) {
+                    phase = 2;
+                    direction = -direction;
+                } else {
+                    phase = 0;
+                }
+
+
+
+            }
+        } else if(shown != wanted) {
             angle -= speed * timeSince;
             if(angle < 0) {
                 angle = 0;
@@ -68,5 +96,19 @@ public class HandAnims {
         } else {
             return null;
         }
+    }
+
+    public void swing(Identifier wanted) {
+        shown = wanted;
+        holdLeft = 0;
+        if(wanted != null ) {
+            direction = -1;
+            angle = 90;
+        } else {
+            direction = 1;
+            angle = 0;
+        }
+        phase = 1;
+
     }
 }

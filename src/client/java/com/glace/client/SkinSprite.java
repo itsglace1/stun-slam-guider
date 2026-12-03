@@ -254,5 +254,12 @@ public class SkinSprite {
                 drawPart(graphics, parts, x + parts.x * scale, y + parts.y * scale, scale);
             }
         }
+        if(tool != null) {
+            graphics.pose().pushMatrix();
+            graphics.pose().rotateAbout((float)Math.toRadians(angle), x + 4.5f * scale, (y + 22.5f * scale));
+            graphics.pose().rotateAbout((float)Math.toRadians(-90), x + 4.5f * scale, y + 25.5f * scale);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, tool, x - 4 * scale, y + 14 * scale, 0,0, 16 * scale, 16 * scale, 16, 16,16, 16);
+            graphics.pose().popMatrix();
+        }
     }
 }

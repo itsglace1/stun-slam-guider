@@ -199,6 +199,7 @@ public class PracticeScreen extends Screen {
                 soundEffects(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 1.0f, 1);
             }
             timeline.swing();
+            handAnims.swing(hotbar.get());
             return true;
         }
 
