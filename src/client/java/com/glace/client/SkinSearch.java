@@ -112,9 +112,9 @@ public class SkinSearch {
             spriteCache = null;
         }
     }
-    public void drawTarget(GuiGraphicsExtractor graphics, int x, int y) {
+    public void drawTarget(GuiGraphicsExtractor graphics, int x, int y, float deathAngle, float lift, int color, float armAngle, Identifier tool) {
         if(targetSprite != null) {
-            targetSprite.drawParts(graphics, x, y, 1, 90, null);
+            targetSprite.drawParts(graphics, x, y, 1, armAngle, tool, false, deathAngle, lift, color);
         }
     }
 }

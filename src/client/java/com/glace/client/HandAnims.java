@@ -13,8 +13,11 @@ public class HandAnims {
     int phase = 0; //phase smp reference seal pls release new ver (NOBODY is getting ts ball reference)
     int direction = 0;
 
+
+
     private static final Identifier MACE_FIGURE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/figures/mace.png");
     private static final Identifier AXE_FIGURE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/figures/axe.png");
+    public static final Identifier SHIELD = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/figures/shield.png");
 
     Identifier shown;
 
@@ -109,6 +112,15 @@ public class HandAnims {
             angle = 0;
         }
         phase = 1;
+
+    }
+
+    public void reset() {
+        shown = SHIELD;
+        angle = 90;
+        holdLeft = 0;
+        phase = 0;
+        lastMillis = Util.getMillis();
 
     }
 }

@@ -237,29 +237,65 @@ public class SkinSprite {
         }
     }
 
-    public void drawPart(GuiGraphicsExtractor graphics, SpriteParts part, int x, int y, int scale) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, partIds.get(part), x - GODDAMN_PADDING_THING * scale, y - GODDAMN_PADDING_THING * scale, 0,0, (part.width + 2 * GODDAMN_PADDING_THING) * scale, (part.height + 2 * GODDAMN_PADDING_THING) * scale, part.width + 2 * GODDAMN_PADDING_THING, part.height + 2 * GODDAMN_PADDING_THING,part.width + 2 * GODDAMN_PADDING_THING, part.height + 2 * GODDAMN_PADDING_THING);
+    public void drawPart(GuiGraphicsExtractor graphics, SpriteParts part, int x, int y, int scale, boolean mirrored, int color) {
+        if(mirrored) {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, partIds.get(part), x - GODDAMN_PADDING_THING * scale, y - GODDAMN_PADDING_THING * scale, part.width + 2,0, (part.width + 2 * GODDAMN_PADDING_THING) * scale, (part.height + 2 * GODDAMN_PADDING_THING) * scale, -(part.width + 2) * GODDAMN_PADDING_THING, part.height + 2 * GODDAMN_PADDING_THING,part.width + 2 * GODDAMN_PADDING_THING, part.height + 2 * GODDAMN_PADDING_THING, color);
+
+        } else {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, partIds.get(part), x - GODDAMN_PADDING_THING * scale, y - GODDAMN_PADDING_THING * scale, 0,0, (part.width + 2 * GODDAMN_PADDING_THING) * scale, (part.height + 2 * GODDAMN_PADDING_THING) * scale, part.width + 2 * GODDAMN_PADDING_THING, part.height + 2 * GODDAMN_PADDING_THING,part.width + 2 * GODDAMN_PADDING_THING, part.height + 2 * GODDAMN_PADDING_THING, color);
+        }
     }
 
-    public void drawParts(GuiGraphicsExtractor graphics, int x, int y, int scale, float angle, Identifier tool) {
+    public void drawParts(GuiGraphicsExtractor graphics, int x, int y, int scale, float angle, Identifier tool, boolean mirrored, float deathAngle, float lift, int color) {
+        int leftEdge;
+        int flip;
+        float armX;
+        if(mirrored) {
+            flip = -1;
+            armX = 22.5f;
+
+        } else {
+            flip = 1;
+            armX = 4.5f;
+
+        }
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(0, -lift * scale);
+        graphics.pose().rotateAbout((float) Math.toRadians(deathAngle), x + 13.5f * scale, y + 28 * scale);
         for(SpriteParts parts: SpriteParts.values()) {
+            if(mirrored) {
+                leftEdge = 27 - parts.x - parts.width;
+            } else {
+                leftEdge = parts.x;
+            }
+
             if(parts == SpriteParts.RIGHT_ARM) {
-                float pivotX = x + (parts.x + 1.5f) * scale;
+                float pivotX = x + armX * scale;
                 float pivotY = y + (parts.y + 1.5f) * scale;
                 graphics.pose().pushMatrix();
-                graphics.pose().rotateAbout((float)Math.toRadians(angle), pivotX, pivotY);
-                drawPart(graphics, parts, x + parts.x * scale, y + parts.y * scale, scale);
+                graphics.pose().rotateAbout((float)Math.toRadians(angle * flip), pivotX, pivotY);
+                drawPart(graphics, parts, x + leftEdge * scale, y + parts.y * scale, scale, mirrored, color);
                 graphics.pose().popMatrix();
             } else {
-                drawPart(graphics, parts, x + parts.x * scale, y + parts.y * scale, scale);
+                drawPart(graphics, parts, x + leftEdge * scale, y + parts.y * scale, scale, mirrored, color);
             }
         }
         if(tool != null) {
             graphics.pose().pushMatrix();
-            graphics.pose().rotateAbout((float)Math.toRadians(angle), x + 4.5f * scale, (y + 22.5f * scale));
-            graphics.pose().rotateAbout((float)Math.toRadians(-90), x + 4.5f * scale, y + 25.5f * scale);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, tool, x - 4 * scale, y + 14 * scale, 0,0, 16 * scale, 16 * scale, 16, 16,16, 16);
+            graphics.pose().rotateAbout((float)Math.toRadians(angle * flip), x + armX * scale, (y + 22.5f * scale));
+            graphics.pose().rotateAbout((float)Math.toRadians(-90 * flip), x + armX * scale, y + 25.5f * scale);
+
+            int toolY = 14;
+            if(tool == HandAnims.SHIELD) {
+                toolY = 17;
+            }
+            if(mirrored) {
+                graphics.blit(RenderPipelines.GUI_TEXTURED, tool, 	x + 15 * scale, y + toolY * scale, 16,0, 16 * scale, 16 * scale, -16, 16,16, 16);
+            } else {
+                graphics.blit(RenderPipelines.GUI_TEXTURED, tool, x - 4 * scale, y + toolY * scale, 0,0, 16 * scale, 16 * scale, 16, 16,16, 16);
+            }
             graphics.pose().popMatrix();
         }
+        graphics.pose().popMatrix();
     }
 }

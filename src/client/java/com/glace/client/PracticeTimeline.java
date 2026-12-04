@@ -327,4 +327,12 @@ public class PracticeTimeline {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(soundEvent, pitch, volume * guiVolume / 50f));
     }
 
+    public boolean jumpStarted() {
+        return startClicked && time >= axeTick - 12;
+    }
+
+    public boolean defenderDead() {
+        return startClicked && stage == 2;
+    }
+
 }

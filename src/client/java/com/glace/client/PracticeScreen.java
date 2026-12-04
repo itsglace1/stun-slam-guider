@@ -12,10 +12,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Util;
 
 public class PracticeScreen extends Screen {
     private static final Identifier GUI_TEXTURE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/practicemenu.png");
     private static final Identifier GUI_BACKGROUND = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/background.png");
+    private static final Identifier DEFENDER_SHADOW = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/figures/defender_shadow_layer.png");
+    private static final Identifier DEFENDER_LAYER = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/figures/defender_grass_layer.png");
+    private static final Identifier ATTACKER_SHADOW = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/figures/attacker_shadow_layer.png");
+    private static final Identifier ATTACKER_LAYER = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/figures/attacker_leaf_layer.png");
     private SkinSprite sprite;
 
     private final PracticeHotbar hotbar = new PracticeHotbar();
@@ -24,7 +29,10 @@ public class PracticeScreen extends Screen {
     private final PracticeRange practiceRange = new PracticeRange();
     private final SkinSearch skinSearch = new SkinSearch();
     private final HandAnims handAnims = new HandAnims();
+    private final HandAnims defenderHand = new HandAnims();
 
+    float shadowOpacity = 1f;
+    long lastShadowMillis = 0;
 
     public PracticeScreen() {
         super(Component.literal("Stun Slam Practice"));
@@ -49,12 +57,56 @@ public class PracticeScreen extends Screen {
     @Override
     public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
         super.extractRenderState(graphics, mouseX, mouseY, a);
-        drawTexture(graphics,GUI_BACKGROUND, 10, 10, 141, 166);
-        skinSearch.drawTarget(graphics, 10, 10);
+        drawLayer(graphics, GUI_BACKGROUND, 1f);
+
+        float deathTicks = SpriteAnims.ticks(timeline.maceHitMillis);
+        float deathAngle = 0;
+        float deathLift = 0;
+        int deathColor = -1;
+        if(deathTicks >= 0) {
+            deathAngle = (float) SpriteAnims.angle(deathTicks);
+            deathLift = (float) SpriteAnims.lift(deathTicks);
+            deathColor = 0xFFFFB2B2;
+        }
+        if(timeline.maceHitMillis == 0) {
+            drawLayer(graphics, DEFENDER_SHADOW, 1f);
+        }
+        Identifier defenderTool;
+        if(timeline.stage == 0) {
+            defenderHand.reset();
+            defenderTool = HandAnims.SHIELD;
+        } else {
+            defenderHand.update(null);
+            defenderTool = null;
+        }
+        float defenderAngle = defenderHand.getAngle() * 100 / 90;
+
+        if(deathTicks < 0 || !SpriteAnims.finished(deathTicks)) {
+            skinSearch.drawTarget(graphics, guiLeft() + 105, guiTop() + 112, deathAngle, deathLift, deathColor, defenderAngle, defenderTool);
+            drawLayer(graphics, DEFENDER_LAYER, 1f);
+        }
+
+
+        long now = Util.getMillis();
+        long timeSince = now - lastShadowMillis;
+        if(lastShadowMillis == 0) {
+            timeSince = 0;
+        }
+        if(!timeline.jumpStarted()) {
+            shadowOpacity = 1f;
+        } else {
+            shadowOpacity -= timeSince / 200f;
+            if(shadowOpacity < 0) {
+                shadowOpacity = 0;
+            }
+        }
+        lastShadowMillis = now;
+        drawLayer(graphics, ATTACKER_SHADOW, shadowOpacity);
         handAnims.update(hotbar.get());
         if (this.sprite != null) {
-            this.sprite.drawParts(graphics, 80, 10, 1, handAnims.getAngle(), handAnims.getTool());
+            this.sprite.drawParts(graphics, guiLeft() + 60, guiTop() + 16, 1, handAnims.getAngle(), handAnims.getTool(), true, 0, 0, -1);
         }
+        drawLayer(graphics, ATTACKER_LAYER, 1f);
         drawTexture(graphics,GUI_TEXTURE, 0, 0, 290, 208);
         skinSearch.render(graphics, guiLeft(), guiTop(), mouseX, mouseY, a);
         timeline.render(graphics, guiLeft(), guiTop(), practiceRange);
@@ -79,6 +131,20 @@ public class PracticeScreen extends Screen {
         int top = (this.height - 208) / 2;
 
         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, left + xOffset, top + yOffset, 0, 0, width, height, width, height);
+    }
+
+    private void drawTexture(GuiGraphicsExtractor graphics, Identifier texture, int xOffset, int yOffset, int width, int height, float opacity) {
+        int alpha = (int)(opacity * 255);
+        int color = 0;
+        if(alpha == 0) {
+            return;
+        } else {
+            color = (alpha << 24) | 0xFFFFFF;
+        }
+        int left = (this.width - 290) / 2; // THE 290 AND 208 ARE THE SIZE OF THE MENU I JUST DONT WANNA DO A VARIABLE FOR THEM BC IM A BUM
+        int top = (this.height - 208) / 2;
+
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, left + xOffset, top + yOffset, 0, 0, width, height, width, height, color);
     }
 
     @Override
@@ -247,5 +313,9 @@ public class PracticeScreen extends Screen {
 
     private static void soundEffects(SoundEvent soundEvent, float pitch, float volume, int guiVolume) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(soundEvent, pitch, volume * guiVolume / 50f));
+    }
+
+    private void drawLayer(GuiGraphicsExtractor graphics, Identifier texture, float opacity) {
+        drawTexture(graphics, texture, 10, 10, 141, 166, opacity);
     }
 }
