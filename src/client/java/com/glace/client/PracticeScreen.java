@@ -60,19 +60,20 @@ public class PracticeScreen extends Screen {
         drawLayer(graphics, GUI_BACKGROUND, 1f);
 
         float deathTicks = SpriteAnims.ticks(timeline.maceHitMillis);
+        boolean respawned = deathTicks >= 50;
         float deathAngle = 0;
         float deathLift = 0;
         int deathColor = -1;
-        if(deathTicks >= 0) {
+        if(deathTicks >= 0 && !respawned) {
             deathAngle = (float) SpriteAnims.angle(deathTicks);
             deathLift = (float) SpriteAnims.lift(deathTicks);
             deathColor = 0xFFFFB2B2;
         }
-        if(timeline.maceHitMillis == 0) {
+        if(timeline.maceHitMillis == 0 || respawned) {
             drawLayer(graphics, DEFENDER_SHADOW, 1f);
         }
         Identifier defenderTool;
-        if(timeline.stage == 0) {
+        if(timeline.stage == 0 || respawned) {
             defenderHand.reset();
             defenderTool = HandAnims.SHIELD;
         } else {
@@ -81,11 +82,15 @@ public class PracticeScreen extends Screen {
         }
         float defenderAngle = defenderHand.getAngle() * 100 / 90;
 
-        if(deathTicks < 0 || !SpriteAnims.finished(deathTicks)) {
+        if(deathTicks < 0 || !SpriteAnims.finished(deathTicks) || respawned) {
             skinSearch.drawTarget(graphics, guiLeft() + 105, guiTop() + 112, deathAngle, deathLift, deathColor, defenderAngle, defenderTool);
+
             drawLayer(graphics, DEFENDER_LAYER, 1f);
         }
-
+        graphics.enableScissor(guiLeft() + 10, guiTop() + 10, guiLeft() + 151, guiTop() + 176);
+        PracticeParticles.drawCrumbs(graphics,guiLeft() + 105,guiTop() + 112, timeline.axeHitMillis);
+        PracticeParticles.drawPoof(graphics, guiLeft() + 105, guiTop() + 112, timeline.maceHitMillis);
+        graphics.disableScissor();
 
         long now = Util.getMillis();
         long timeSince = now - lastShadowMillis;
