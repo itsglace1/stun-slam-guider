@@ -1,5 +1,8 @@
 package com.glace.client;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Util;
 
 public class SpriteAnims {
@@ -35,6 +38,30 @@ public class SpriteAnims {
 
     public static boolean finished(float ticks) {
         return ticks >= 20;
+    }
+
+    public static double jumpUp(float jumpTicks) {
+        double jumpHeight = 3.58 * jumpTicks - 0.32 * jumpTicks * jumpTicks;
+        if(jumpHeight < -96) {
+            return -96;
+        } else {
+            return jumpHeight;
+        }
+    }
+    public static double jumpSide(float jumpTicks) {
+        if(jumpTicks > 23.8) {
+            jumpTicks = 23.8f;
+        }
+        return 0.59 * jumpTicks;
+    }
+
+    public static double fallTilt(float jumpTicks) {
+        if(jumpTicks <= 23.8) {
+            return 10 * jumpTicks / 23.8;
+        } else {
+            double swing = jumpTicks - 23.8;
+            return 10 * Math.exp(-swing/4) * Math.cos(Math.PI * swing / 6);
+        }
     }
 
 }

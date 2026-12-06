@@ -10,7 +10,7 @@ import static java.lang.Math.sin;
 
 public class PracticeRange {
     static float rangeState = 0.5f;
-    final float MAX_RANGE = 10;
+    final float MAX_RANGE = 6;
     private static final Identifier SLIDER_HANDLE = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/buttons/slider_handle.png");
     private static final Identifier SLIDER_BOX_FULL = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/buttons/slider_box_full.png");
     private static final Identifier SLIDER_BOX_EMPTY = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/buttons/slider_box_empty.png");
@@ -28,8 +28,8 @@ public class PracticeRange {
         graphics.blit(RenderPipelines.GUI_TEXTURED, SLIDER_HANDLE, (guiLeft + 166) + offset , guiTop + 83, 0, 0, 7, 14, 7, 14);
     }
 
-    public int rangeInTicks() {
-        return round(rangeState * MAX_RANGE);
+    public float rangeInTicks() {
+        return rangeStep() * MAX_RANGE / 10f;
     }
 
     private void mouseToValue(int guiLeft, int mouseX) {
@@ -75,8 +75,8 @@ public class PracticeRange {
         graphics.fill(guiLeft + 12 + offset, guiTop + 190, highlightCap, guiTop + 193, fader(alpha));
     }
 
-    public int backwardsTick() {
-        return Math.round(rangeInTicks() / 2f);
+    public float backwardsTick() {
+        return rangeInTicks() / 2f;
     }
 
     public static int fader(int alpha) {
@@ -85,5 +85,9 @@ public class PracticeRange {
 
     public void resetBlink() {
         idleSince = Util.getMillis();
+    }
+
+    public int rangeStep() {
+        return Math.round(rangeState * 10);
     }
 }

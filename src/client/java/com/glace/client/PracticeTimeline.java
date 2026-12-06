@@ -18,15 +18,20 @@ public class PracticeTimeline {
     long lastMillis = 0;
     float time = 0;
     int axeTick = 20 + (int) (Math.random() * 11);
-    long[] ghostMillis = new long[4];
-    float[] ghostPos = new float[4];
+    long[] ghostMillis = new long[8];
+    float[] ghostPos = new float[8];
     int next = 0;
     int stage = 0;
     long axeHitMillis = 0;
     long maceHitMillis = 0;
-    float[] pendingClick = new float[4];
+    float[] pendingClick = new float[8];
     int counter = 0;
     String failReason = null;
+    int lead = 20;
+    float jumpStart = 0;
+    long runEndMillis = 0;
+    float runEndTime = 0;
+    long failMillis = 0;
 
 
     public static final Identifier TIMEHAND = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/timeline/playhead.png");
@@ -62,12 +67,22 @@ public class PracticeTimeline {
                     soundEffects(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6f, 2.5f, StunSlamConfig.HANDLER.instance().judgeVolume);
                 }
                 failReason = null;
+                runEndMillis = Util.getMillis();
+                float ticksIntoJump = time - jumpStart;
+                if(ticksIntoJump >= 23.8) {
+                    failMillis = Util.getMillis();
+                } else {
+                    failMillis = Util.getMillis() + (long)((23.8 - ticksIntoJump) * 50);
+                }
+                runEndTime = time;
                 startClicked = false;
                 rollDots();
                 range.resetBlink();
             }
 
             if (time >= TOTAL_TICKS) {
+                runEndTime = time;
+                runEndMillis = Util.getMillis();
                 startClicked = false;
                 if(stage == 2) {
                     soundEffects(SoundEvents.PLAYER_LEVELUP, 1.0f, 1.5f, StunSlamConfig.HANDLER.instance().judgeVolume);
@@ -121,7 +136,7 @@ public class PracticeTimeline {
             graphics.blit(RenderPipelines.GUI_TEXTURED, MACE_DOT, dotX(guiLeft, axeTick + dotGap()), guiTop + 188, 0, 0, 6, 7, 6, 7, maceColor);
             graphics.blit(RenderPipelines.GUI_TEXTURED, AXE_DOT, dotX(guiLeft, axeTick), guiTop + 188, 0, 0, 6, 7, 6, 7, axeColor);
         }
-        for(int i = 0; i <= 3; i++) {
+        for(int i = 0; i < 8; i++) {
             long age = Util.getMillis() - ghostMillis[i];
             long fade = age - 500;
             if(fade < 0) {
@@ -142,16 +157,19 @@ public class PracticeTimeline {
     }
 
     public void start() {
+        failMillis = 0;
         failReason = null;
         time = 0;
         counter = 0;
         stage = 0;
         axeHitMillis = 0;
         maceHitMillis = 0;
-        for(int i = 0; i < 4; i++) {
+        runEndMillis = 0;
+        for(int i = 0; i < 8; i++) {
             ghostMillis[i] = 0;
         }
         lastMillis = Util.getMillis();
+        jumpStart = axeTick - lead;
         startClicked = true;
     }
 
@@ -207,8 +225,8 @@ public class PracticeTimeline {
         playheadPos();
         ghostMillis[next] = Util.getMillis();
         ghostPos[next] = time;
-        next = (next + 1) %4;
-        if(counter < 4) {
+        next = (next + 1) %8;
+        if(counter < 8) {
             pendingClick[counter] = time;
             counter++;
         }
@@ -328,11 +346,26 @@ public class PracticeTimeline {
     }
 
     public boolean jumpStarted() {
-        return startClicked && time >= axeTick - 12;
+        return jumpTicks() >= 0;
     }
 
-    public boolean defenderDead() {
-        return startClicked && stage == 2;
-    }
+    public float jumpTicks() {
+        float iAmReturnMan;
 
+        if(startClicked) {
+            iAmReturnMan = time - jumpStart;
+        } else if(runEndMillis != 0) {
+            iAmReturnMan = runEndTime - jumpStart + SpriteAnims.ticks(runEndMillis);
+
+        } else {
+            iAmReturnMan = -1;
+        }
+
+        if(iAmReturnMan > 33.8) {
+            iAmReturnMan = -1;
+        }
+
+        return  iAmReturnMan;
+
+    }
 }

@@ -34,6 +34,19 @@ public class PracticeScreen extends Screen {
     float shadowOpacity = 1f;
     long lastShadowMillis = 0;
 
+    boolean poofPlayed = false;
+    boolean deathPlayed = false;
+
+    private static final Identifier[] RANGE_RINGS = new Identifier[11];
+
+    static {
+        for (int i = 0; i < 11; i++) {
+            RANGE_RINGS[i] = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/figures/range/range_" + (i + 1) + ".png");
+        }
+    }
+
+
+
     public PracticeScreen() {
         super(Component.literal("Stun Slam Practice"));
         StunSlamConfig config = StunSlamConfig.HANDLER.instance();
@@ -59,15 +72,46 @@ public class PracticeScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, a);
         drawLayer(graphics, GUI_BACKGROUND, 1f);
 
+
+
+
         float deathTicks = SpriteAnims.ticks(timeline.maceHitMillis);
+        float failTicks = SpriteAnims.ticks(timeline.failMillis);
+        boolean attackerRespawned = failTicks >= 50;
+        double failTilt = SpriteAnims.fallTilt(Math.max(timeline.runEndTime - timeline.jumpStart, 23.8f));
         boolean respawned = deathTicks >= 50;
         float deathAngle = 0;
         float deathLift = 0;
         int deathColor = -1;
+        double attackerAngle = 0;
+        float attackerLift = 0;
+        int attackerColor = -1;
+        if(failTicks >= 0 && !attackerRespawned) {
+
+            float progress = (float) SpriteAnims.angle(failTicks) / 90;
+            attackerAngle = failTilt + (-90 - failTilt) * progress;
+            attackerLift = (float) SpriteAnims.lift(failTicks);
+            attackerColor = 0xFFFFB2B2;
+        }
+
         if(deathTicks >= 0 && !respawned) {
             deathAngle = (float) SpriteAnims.angle(deathTicks);
             deathLift = (float) SpriteAnims.lift(deathTicks);
             deathColor = 0xFFFFB2B2;
+        }
+        if(failTicks >= 0 && !deathPlayed) {
+            deathPlayed = true;
+            soundEffects(SoundEvents.PLAYER_HURT, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+        }
+        if((deathTicks >= 20 || failTicks >= 20) && !poofPlayed) {
+            poofPlayed = true;
+            soundEffects(SoundEvents.BUNDLE_REMOVE_ONE, 0.5f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
+        }
+        if(failTicks < 0) {
+            deathPlayed = false;
+        }
+        if(deathTicks < 0 && failTicks < 0) {
+            poofPlayed = false;
         }
         if(timeline.maceHitMillis == 0 || respawned) {
             drawLayer(graphics, DEFENDER_SHADOW, 1f);
@@ -84,12 +128,13 @@ public class PracticeScreen extends Screen {
 
         if(deathTicks < 0 || !SpriteAnims.finished(deathTicks) || respawned) {
             skinSearch.drawTarget(graphics, guiLeft() + 105, guiTop() + 112, deathAngle, deathLift, deathColor, defenderAngle, defenderTool);
-
-            drawLayer(graphics, DEFENDER_LAYER, 1f);
         }
+        drawLayer(graphics, DEFENDER_LAYER, 1f);
+
         graphics.enableScissor(guiLeft() + 10, guiTop() + 10, guiLeft() + 151, guiTop() + 176);
         PracticeParticles.drawCrumbs(graphics,guiLeft() + 105,guiTop() + 112, timeline.axeHitMillis);
         PracticeParticles.drawPoof(graphics, guiLeft() + 105, guiTop() + 112, timeline.maceHitMillis);
+        PracticeParticles.drawPoof(graphics, guiLeft() + 56 + (int) SpriteAnims.jumpSide(100), guiTop() + 16 - (int) SpriteAnims.jumpUp(100), timeline.failMillis);
         graphics.disableScissor();
 
         long now = Util.getMillis();
@@ -97,9 +142,12 @@ public class PracticeScreen extends Screen {
         if(lastShadowMillis == 0) {
             timeSince = 0;
         }
-        if(!timeline.jumpStarted()) {
+        if(failTicks >= 0 && !attackerRespawned) {
+            shadowOpacity = 0;
+        } else if(!timeline.jumpStarted()) {
             shadowOpacity = 1f;
-        } else {
+        }
+        else {
             shadowOpacity -= timeSince / 200f;
             if(shadowOpacity < 0) {
                 shadowOpacity = 0;
@@ -107,9 +155,55 @@ public class PracticeScreen extends Screen {
         }
         lastShadowMillis = now;
         drawLayer(graphics, ATTACKER_SHADOW, shadowOpacity);
+        double landingOpacity = 0;
+        if(timeline.jumpTicks() >= 0) {
+            double heightAbove = 96 + SpriteAnims.jumpUp(timeline.jumpTicks());
+            landingOpacity = 1 - heightAbove / 32;
+            if(landingOpacity < 0) {
+                landingOpacity = 0;
+            } else if( landingOpacity > 1) {
+                landingOpacity = 1;
+            }
+        }
+        if(failTicks >= 0 && !attackerRespawned && !SpriteAnims.finished(failTicks)) {
+            landingOpacity = 1;
+        }
+        if(landingOpacity > 0) { //down here is attackher shadow not defender
+            graphics.blit(RenderPipelines.GUI_TEXTURED, DEFENDER_SHADOW, guiLeft() + 75, guiTop() + 133, 96, 123, 25, 9, 25, 9, 141, 166, (int)(landingOpacity * 255) << 24 | 0xFFFFFF); //this is for attackers second shadow on the ground
+        }
         handAnims.update(hotbar.get());
+
         if (this.sprite != null) {
-            this.sprite.drawParts(graphics, guiLeft() + 60, guiTop() + 16, 1, handAnims.getAngle(), handAnims.getTool(), true, 0, 0, -1);
+            if(!(failTicks >= 0 && !attackerRespawned)) {
+                graphics.enableScissor(guiLeft() + 10, guiTop() + 10, guiLeft() + 151, guiTop() + 176);
+                graphics.pose().pushMatrix();
+                float ringShiftX = 0;
+                float ringShiftY = 0;
+                if(timeline.jumpTicks() >= 0) {
+                    ringShiftX = (float) SpriteAnims.jumpSide(timeline.jumpTicks());
+                    ringShiftY = (float) -SpriteAnims.jumpUp(timeline.jumpTicks());
+                }
+                graphics.pose().translate(ringShiftX, ringShiftY);
+                graphics.blit(RenderPipelines.GUI_TEXTURED, RANGE_RINGS[practiceRange.rangeStep()], guiLeft() + -36, guiTop() - 79, 0, 0, 219, 219, 219, 219, 219, 219, 128 << 24 | 0xFFFFFF);
+                graphics.pose().popMatrix();
+                graphics.disableScissor();
+            }
+            if(failTicks >= 0 && !attackerRespawned) {
+                if(!SpriteAnims.finished(failTicks)) {
+                    graphics.pose().pushMatrix();
+                    graphics.pose().translate((float) SpriteAnims.jumpSide(100), (float) -SpriteAnims.jumpUp(100));
+                    sprite.drawParts(graphics, guiLeft() + 60, guiTop() + 16, 1, handAnims.getAngle(), handAnims.getTool(), true, (float) attackerAngle, attackerLift, attackerColor);
+                    graphics.pose().popMatrix();
+                }
+            } else if(timeline.jumpTicks() >= 0) {
+                graphics.pose().pushMatrix();
+                    graphics.pose().translate((float) SpriteAnims.jumpSide(timeline.jumpTicks()), (float)-SpriteAnims.jumpUp(timeline.jumpTicks()));
+                    this.sprite.drawParts(graphics, guiLeft() + 60, guiTop() + 16, 1, handAnims.getAngle(), handAnims.getTool(), true, (float) SpriteAnims.fallTilt(timeline.jumpTicks()), 0, -1);
+                graphics.pose().popMatrix();
+            } else {
+                this.sprite.drawParts(graphics, guiLeft() + 60, guiTop() + 16, 1, handAnims.getAngle(), handAnims.getTool(), true, 0, 0, -1);
+
+            }
         }
         drawLayer(graphics, ATTACKER_LAYER, 1f);
         drawTexture(graphics,GUI_TEXTURE, 0, 0, 290, 208);
@@ -181,6 +275,10 @@ public class PracticeScreen extends Screen {
 
                 return true;
             }
+        }
+        if(event.key() == InputConstants.KEY_SPACE) {
+            timeline.start();
+            return true;
         }
         return super.keyPressed(event);
     }
