@@ -1,9 +1,13 @@
 # Stun Slam Guider
 
-## Setup
+This is a mod that helps you practise your stun slams!
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+## Features
 
+Stun slam messages when failing \
+Built in minigame for practicing timing. \
+Different difficulties, range and a bunch more customizability \
+All stats in the minigame are recorded.
 ## License
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+This mod is available under the MIT license.
