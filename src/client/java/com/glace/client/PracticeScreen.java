@@ -25,6 +25,7 @@ public class PracticeScreen extends Screen {
 
     private final PracticeHotbar hotbar = new PracticeHotbar();
     private boolean startHeld = false;
+    private boolean resetHeld = false;
     private final PracticeTimeline timeline = new PracticeTimeline();
     private final PracticeRange practiceRange = new PracticeRange();
     private final SkinSearch skinSearch = new SkinSearch();
@@ -217,10 +218,12 @@ public class PracticeScreen extends Screen {
         PracticeButtons.render(graphics, guiLeft(), guiTop(), PracticeButtons.GUIDE_X, PracticeButtons.GUIDE_Y, PracticeButtons.GUIDE_W, PracticeButtons.GUIDE_H, PracticeButtons.GUIDE_BUTTON, PracticeButtons.GUIDE_BUTTON_PRESSED, PracticeTimeline.guideMode);
         PracticeButtons.render(graphics, guiLeft(), guiTop(), PracticeButtons.LOOP_X, PracticeButtons.LOOP_Y, PracticeButtons.LOOP_W, PracticeButtons.LOOP_H, PracticeButtons.LOOP_BUTTON, PracticeButtons.LOOP_BUTTON_PRESSED, PracticeTimeline.loopMode);
         PracticeButtons.render(graphics, guiLeft(), guiTop(), PracticeButtons.START_X, PracticeButtons.START_Y, PracticeButtons.START_W, PracticeButtons.START_H, PracticeButtons.START_BUTTON, PracticeButtons.START_BUTTON_PRESSED, startHeld);
+        PracticeButtons.render(graphics, guiLeft(), guiTop(), PracticeButtons.RESET_X, PracticeButtons.RESET_Y, PracticeButtons.RESET_W, PracticeButtons.RESET_H, PracticeButtons.RESET_BUTTON, PracticeButtons.RESET_PRESSED, resetHeld);
         practiceRange.render(graphics, guiLeft(), guiTop(), mouseX, mouseY);
 
         hotbar.render(graphics, guiLeft(), guiTop(), mouseX, mouseY);
         PracticeMessage.draw(graphics, this.font, guiLeft(), guiTop());
+        PracticeStats.draw(graphics, font, guiLeft() + 169, guiTop() + 108);
 
 
     }
@@ -349,8 +352,17 @@ public class PracticeScreen extends Screen {
 
             return true;
         }
+        if (event.button() == 0 && !timeline.isLocked() && PracticeButtons.contains(event.x(), event.y(), guiLeft(), guiTop(), PracticeButtons.RESET_X, PracticeButtons.RESET_Y, PracticeButtons.RESET_W, PracticeButtons.RESET_H)) {
+            resetHeld = true;
+            if(!timeline.isLocked()) {
+                soundEffects(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 1.0f, 1);
+            }
+            PracticeStats.reset();
+            return true;
+        }
 
-        if(event.button() == 0 && !timeline.isLocked() && PracticeButtons.contains(event.x(), event.y(), guiLeft(), guiTop(), PracticeButtons.START_X, PracticeButtons.START_Y, PracticeButtons.START_W, PracticeButtons.START_H)) {
+
+            if(event.button() == 0 && !timeline.isLocked() && PracticeButtons.contains(event.x(), event.y(), guiLeft(), guiTop(), PracticeButtons.START_X, PracticeButtons.START_Y, PracticeButtons.START_W, PracticeButtons.START_H)) {
             startHeld = true;
             if(!timeline.isLocked()) {
                 soundEffects(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 1.0f, 1);
@@ -379,6 +391,7 @@ public class PracticeScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent event) {
         if(event.button() == 0) {
             startHeld = false;
+            resetHeld = false;
             practiceRange.release();
             return true;
         }

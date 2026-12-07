@@ -56,6 +56,7 @@ public class PracticeTimeline {
             counter = 0;
 
             if(stage == 0 && (time - range.backwardsTick() > axeEnd() || time > maceEnd()) || (stage == 1 && time > maceEnd())) {
+                PracticeStats.recordRun(false);
                 if(failReason != null) {
                     PracticeMessage.show(failReason, 0xFF5555);
                     soundEffects(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6f, 2.5f, StunSlamConfig.HANDLER.instance().judgeVolume);
@@ -80,7 +81,7 @@ public class PracticeTimeline {
                 range.resetBlink();
             }
 
-            if (time >= TOTAL_TICKS) {
+            if (startClicked && time >= TOTAL_TICKS) {
                 runEndTime = time;
                 runEndMillis = Util.getMillis();
                 startClicked = false;
@@ -272,6 +273,7 @@ public class PracticeTimeline {
 
         boolean isAxeRange = clickTime + range.rangeInTicks() >= axeStart() && clickTime - range.backwardsTick() <= axeEnd() && clickTime <= maceEnd();
         if(stage == 0 && holdingAxe) {
+            PracticeStats.recordClick(clickTime - axeTick);
             if(clickTime - range.backwardsTick() > axeEnd() || clickTime > maceEnd()) {
                 setFailReason("Clicked too late!");
                 soundEffects(SoundEvents.PLAYER_ATTACK_NODAMAGE, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
@@ -290,8 +292,10 @@ public class PracticeTimeline {
             }
 
         } else if (stage == 1 && holdingMace) {
+            PracticeStats.recordClick( clickTime - maceTick());
             if(clickTime + range.rangeInTicks() >= maceStart() && clickTime <= maceEnd()) {
                 stage = 2;
+                PracticeStats.recordRun(true);
                 soundEffects(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
                 soundEffects(SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);
                 soundEffects(SoundEvents.PLAYER_HURT, 1.0f, 1.0f, StunSlamConfig.HANDLER.instance().weaponVolume);

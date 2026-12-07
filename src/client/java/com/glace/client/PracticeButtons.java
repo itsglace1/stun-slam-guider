@@ -35,6 +35,11 @@ public class PracticeButtons {
     public static final int LOOP_W = 18;
     public static final int LOOP_H = 18;
 
+    public static final int RESET_X = 231;
+    public static final int RESET_Y = 157;
+    public static final int RESET_W = 44;
+    public static final int RESET_H = 13;
+
     public static final Identifier EASY_BUTTON = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/buttons/easy_mode.png");
     public static final Identifier EASY_BUTTON_PRESSED = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/buttons/easy_mode_pressed.png");
 
@@ -55,6 +60,9 @@ public class PracticeButtons {
 
     public static final Identifier START_BUTTON = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/buttons/start_button.png");
     public static final Identifier START_BUTTON_PRESSED = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/buttons/start_button_pressed.png");
+
+    public static final Identifier RESET_BUTTON = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/buttons/reset.png");
+    public static final Identifier RESET_PRESSED = Identifier.fromNamespaceAndPath("stun-slam-guider", "textures/gui/buttons/reset_pressed.png");
         //I make elevating music, you make elevator music
         //"Oh, he's too mainstream."
         //Well, that's what they do when they get jealous, they confuse it
